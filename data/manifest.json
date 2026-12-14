@@ -1,0 +1,1308 @@
+{
+  "simulator_version": "2.5.0",
+  "git_commit": "unknown",
+  "command": "generate_benchmark.py",
+  "args": {
+    "out": "data/benchmark/v2",
+    "config_dir": null,
+    "scenarios": null,
+    "episodes_per_scenario": 50,
+    "duration": 480,
+    "tick_minutes": 1.0,
+    "seed": 42,
+    "fault_scale": 1.0,
+    "only_fault": null,
+    "no_measurement_noise": false,
+    "split": [
+      0.6,
+      0.2,
+      0.2
+    ]
+  },
+  "n_episodes": 250,
+  "fault_bits": {
+    "drift": 1,
+    "spike": 2,
+    "stuck": 4,
+    "missing": 8,
+    "invalid": 16
+  },
+  "config": {
+    "features": {
+      "CH4": {
+        "unit": "%vol",
+        "range": [
+          0,
+          5
+        ],
+        "limit": 1.25,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "CMR 2017 Reg. 153(2)(c): <=1.25% inflammable gas in any place (<=0.75% in general body of district return air)",
+        "baseline": {
+          "mean": 0.3,
+          "std": 0.08,
+          "tau_minutes": 120
+        }
+      },
+      "CO": {
+        "unit": "ppm",
+        "range": [
+          0,
+          200
+        ],
+        "limit": 50,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "OSHA PEL TWA 50 ppm (NIOSH REL TWA 35 ppm); CMR 2017 Reg. 153(2)(b) sets no number for noxious gases",
+        "baseline": {
+          "mean": 8.0,
+          "std": 2.5,
+          "tau_minutes": 30
+        }
+      },
+      "CO2": {
+        "unit": "ppm",
+        "range": [
+          0,
+          10000
+        ],
+        "limit": 5000,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "CMR 2017 Reg. 153(2)(b): <=0.5% carbon dioxide",
+        "baseline": {
+          "mean": 1200,
+          "std": 200,
+          "tau_minutes": 60
+        }
+      },
+      "O2": {
+        "unit": "%vol",
+        "range": [
+          10,
+          23.5
+        ],
+        "limit": 19.0,
+        "direction": "below",
+        "alarm": true,
+        "limit_source": "CMR 2017 Reg. 153(2)(b): >=19% oxygen",
+        "baseline": {
+          "mean": 20.9,
+          "std": 0.05,
+          "tau_minutes": 60
+        }
+      },
+      "H2S": {
+        "unit": "ppm",
+        "range": [
+          0,
+          100
+        ],
+        "limit": 10,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "NIOSH REL ceiling 10 ppm (10-min)",
+        "baseline": {
+          "mean": 0.5,
+          "std": 0.2,
+          "tau_minutes": 30
+        }
+      },
+      "SO2": {
+        "unit": "ppm",
+        "range": [
+          0,
+          20
+        ],
+        "limit": 2,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "NIOSH REL TWA 2 ppm (STEL 5 ppm)",
+        "baseline": {
+          "mean": 0.3,
+          "std": 0.1,
+          "tau_minutes": 30
+        }
+      },
+      "NH3": {
+        "unit": "ppm",
+        "range": [
+          0,
+          100
+        ],
+        "limit": 25,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "NIOSH REL TWA 25 ppm (STEL 35 ppm)",
+        "baseline": {
+          "mean": 3.0,
+          "std": 1.0,
+          "tau_minutes": 30
+        }
+      },
+      "NO": {
+        "unit": "ppm",
+        "range": [
+          0,
+          100
+        ],
+        "limit": 25,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "NIOSH REL / OSHA PEL TWA 25 ppm",
+        "baseline": {
+          "mean": 5.0,
+          "std": 1.5,
+          "tau_minutes": 30
+        }
+      },
+      "NO2": {
+        "unit": "ppm",
+        "range": [
+          0,
+          20
+        ],
+        "limit": 5,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "OSHA PEL ceiling 5 ppm (stricter: NIOSH REL STEL 1 ppm). v1 used 3 ppm, which matches neither",
+        "baseline": {
+          "mean": 0.6,
+          "std": 0.2,
+          "tau_minutes": 30
+        }
+      },
+      "PM2.5": {
+        "unit": "ug/m3",
+        "range": [
+          0,
+          1000
+        ],
+        "limit": 60,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "India NAAQS 2009, 24-h average 60 ug/m3 (ambient-air standard; mines regulate respirable dust in mg/m3)",
+        "baseline": {
+          "mean": 25,
+          "std": 6,
+          "tau_minutes": 20
+        }
+      },
+      "PM10": {
+        "unit": "ug/m3",
+        "range": [
+          0,
+          1000
+        ],
+        "limit": 100,
+        "direction": "above",
+        "alarm": true,
+        "limit_source": "India NAAQS 2009, 24-h average 100 ug/m3 (ambient-air standard)",
+        "baseline": {
+          "mean": 45,
+          "std": 10,
+          "tau_minutes": 20
+        }
+      },
+      "Temperature": {
+        "unit": "degC",
+        "range": [
+          10,
+          50
+        ],
+        "limit": 33.5,
+        "direction": "above",
+        "alarm": true,
+        "hazard_metric": "wet_bulb",
+        "limit_source": "CMR 2017 Reg. 153(2)(d): wet-bulb temperature <=33.5 degC in any working place (computed from temperature + humidity, Stull 2011)",
+        "baseline": {
+          "mean": 26.0,
+          "std": 0.2,
+          "tau_minutes": 1000
+        }
+      },
+      "Humidity": {
+        "unit": "%RH",
+        "range": [
+          0,
+          100
+        ],
+        "limit": 80,
+        "direction": "above",
+        "alarm": false,
+        "limit_source": "no alarm (used for wet-bulb temperature)",
+        "baseline": {
+          "mean": 50.0,
+          "std": 2.0,
+          "tau_minutes": 480
+        }
+      }
+    },
+    "faults": {
+      "CH4": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "gain",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ],
+            "sensitivity_loss_per_hour": [
+              0.02,
+              0.15
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MCAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.02,
+          "resolution": 0.01
+        },
+        "calibration": {
+          "offset": 0.1,
+          "gain": 0.0
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.0143
+        }
+      },
+      "CO": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.006,
+            "mechanism": "MAR",
+            "auxiliary_feature": "Temperature",
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.5,
+          "resolution": 1.0
+        },
+        "calibration": {
+          "offset": 1.0,
+          "gain": 0.05
+        },
+        "ageing": {
+          "span_drift_per_year": 0.08
+        }
+      },
+      "CO2": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MNAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 10.0,
+          "resolution": 1.0
+        },
+        "calibration": {
+          "offset": 40.0,
+          "gain": 0.03
+        }
+      },
+      "O2": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MCAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.03,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 0.1,
+          "gain": 0.0
+        },
+        "ageing": {
+          "span_drift_per_year": 0.04
+        }
+      },
+      "H2S": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MCAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.05,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 0.1,
+          "gain": 0.05
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.00027,
+          "span_drift_per_year": 0.2
+        }
+      },
+      "SO2": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MAR",
+            "auxiliary_feature": "Humidity",
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.2,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 0.2,
+          "gain": 0.05
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.00055,
+          "span_drift_per_year": 0.06
+        }
+      },
+      "NH3": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MNAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.5,
+          "resolution": 0.5
+        },
+        "calibration": {
+          "offset": 1.0,
+          "gain": 0.05
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.0055,
+          "span_drift_per_year": 0.03
+        }
+      },
+      "NO": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MCAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.15,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 0.5,
+          "gain": 0.05
+        }
+      },
+      "NO2": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.005,
+            "mechanism": "MAR",
+            "auxiliary_feature": "Temperature",
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.02,
+          "resolution": 0.05
+        },
+        "calibration": {
+          "offset": 0.2,
+          "gain": 0.05
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.00027,
+          "span_drift_per_year": 0.24
+        }
+      },
+      "PM2.5": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.006,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.006,
+            "mechanism": "MNAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 2.0,
+          "resolution": 1.0
+        },
+        "calibration": {
+          "offset": 10.0,
+          "gain": 0.1
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.0034
+        }
+      },
+      "PM10": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.05,
+              0.25
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.006,
+            "magnitude_frac": [
+              0.5,
+              2.0
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.006,
+            "mechanism": "MCAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 4.0,
+          "resolution": 1.0
+        },
+        "calibration": {
+          "offset": 25.0,
+          "gain": 0.25
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.0034
+        }
+      },
+      "Temperature": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.01,
+              0.05
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.1,
+              0.4
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MAR",
+            "auxiliary_feature": "Humidity",
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.05,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 0.3,
+          "gain": 0.0
+        },
+        "ageing": {
+          "zero_drift_per_day": 8e-05
+        }
+      },
+      "Humidity": {
+        "faults": {
+          "drift": {
+            "enabled": true,
+            "kind": "offset",
+            "probability_per_hour": 0.02,
+            "duration_minutes": [
+              60,
+              360
+            ],
+            "rate_frac_per_hour": [
+              0.01,
+              0.05
+            ]
+          },
+          "spike": {
+            "enabled": true,
+            "probability": 0.002,
+            "magnitude_frac": [
+              0.1,
+              0.4
+            ],
+            "toward_hazard_prob": 0.7
+          },
+          "stuck": {
+            "enabled": true,
+            "probability_per_hour": 0.01,
+            "duration_minutes": [
+              10,
+              120
+            ]
+          },
+          "missing": {
+            "enabled": true,
+            "probability": 0.003,
+            "mechanism": "MNAR",
+            "auxiliary_feature": null,
+            "strength": 2.0,
+            "burst_minutes": [
+              1,
+              5
+            ]
+          },
+          "invalid": {
+            "enabled": true,
+            "probability": 0.001,
+            "tokens": [
+              "ERR",
+              "-999",
+              "OVF"
+            ]
+          }
+        },
+        "measurement": {
+          "noise_std": 0.2,
+          "resolution": 0.1
+        },
+        "calibration": {
+          "offset": 2.0,
+          "gain": 0.0
+        },
+        "ageing": {
+          "zero_drift_per_day": 0.0007
+        }
+      }
+    },
+    "global_faults": {
+      "calibration_interval_days": 31,
+      "samples_per_reading": 60,
+      "gateway_freeze": {
+        "enabled": false,
+        "probability_per_hour": 0.005,
+        "duration_minutes": [
+          2,
+          10
+        ]
+      }
+    },
+    "scenarios": {
+      "normal": {
+        "diurnal": {
+          "period_minutes": 1440,
+          "temperature_amplitude": 0.15,
+          "humidity_amplitude": 1.5,
+          "humidity_phase_deg": 180
+        }
+      },
+      "ventilation_failure": {
+        "rise_per_hour": {
+          "CH4": [
+            0.15,
+            0.45
+          ],
+          "CO2": [
+            300,
+            900
+          ],
+          "CO": [
+            1.0,
+            4.0
+          ],
+          "H2S": [
+            0.3,
+            1.5
+          ],
+          "NH3": [
+            0.5,
+            2.0
+          ],
+          "O2": [
+            -0.45,
+            -0.15
+          ],
+          "PM2.5": [
+            2,
+            8
+          ],
+          "PM10": [
+            3,
+            12
+          ],
+          "Temperature": [
+            0.15,
+            0.5
+          ],
+          "Humidity": [
+            0.5,
+            2.0
+          ]
+        }
+      },
+      "methane_leak": {
+        "ch4_peak": [
+          0.8,
+          4.0
+        ],
+        "rise_minutes": [
+          5,
+          40
+        ],
+        "secondary_gain": {
+          "CO2": [
+            0.05,
+            0.15
+          ],
+          "CO": [
+            0.0,
+            0.1
+          ]
+        },
+        "pm_gain": [
+          0.1,
+          0.4
+        ]
+      },
+      "combustion": {
+        "co_peak": [
+          30,
+          180
+        ],
+        "rise_minutes": [
+          5,
+          25
+        ],
+        "co2_peak": [
+          800,
+          4000
+        ],
+        "o2_drop": [
+          0.3,
+          2.0
+        ],
+        "pm_per_co": [
+          0.3,
+          0.8
+        ],
+        "nox_gain": [
+          0.2,
+          0.8
+        ],
+        "so2_peak": [
+          0.2,
+          2.0
+        ],
+        "temperature_rise_per_hour": [
+          0.3,
+          1.5
+        ],
+        "humidity_drop_per_hour": [
+          0.5,
+          2.0
+        ]
+      },
+      "dust_event": {
+        "pm25_peak": [
+          60,
+          400
+        ],
+        "pm10_ratio": [
+          1.5,
+          2.5
+        ],
+        "event_duration_minutes": [
+          5,
+          20
+        ],
+        "event_period_minutes": [
+          60,
+          180
+        ],
+        "co_peak": [
+          5,
+          40
+        ],
+        "nox_peak": [
+          2,
+          15
+        ],
+        "humidity_drop": [
+          2,
+          6
+        ],
+        "temperature_bump": [
+          0.2,
+          1.0
+        ]
+      }
+    },
+    "correlations": {
+      "pairwise": [
+        {
+          "source": "PM10",
+          "target": "PM2.5",
+          "mode": "ratio",
+          "ratio": 0.6,
+          "blend": 0.6
+        },
+        {
+          "source": "PM2.5",
+          "target": "CO",
+          "coeff": 0.3
+        },
+        {
+          "source": "PM2.5",
+          "target": "SO2",
+          "coeff": 0.2
+        },
+        {
+          "source": "PM2.5",
+          "target": "NO2",
+          "coeff": 0.2
+        },
+        {
+          "source": "NO",
+          "target": "NO2",
+          "coeff": 0.3
+        }
+      ],
+      "humidity_effect": {
+        "threshold": 75.0,
+        "strength": 0.05,
+        "targets": [
+          "PM2.5",
+          "PM10"
+        ]
+      },
+      "temperature_effect": {
+        "baseline": 26.0,
+        "strength": -0.05,
+        "targets": [
+          "PM2.5",
+          "PM10"
+        ]
+      },
+      "o2_dilution": {
+        "enabled": true,
+        "sources": {
+          "CH4": 0.209,
+          "CO2": 2.09e-05
+        }
+      }
+    }
+  }
+}

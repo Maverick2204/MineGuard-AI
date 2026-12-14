@@ -1,0 +1,55 @@
+# docker compose up --build        -> UI on http://localhost:8080 (needs GROQ_API_KEY or GOOGLE_API_KEY in .env)
+# docker compose --profile local-llm up --build   -> also runs Ollama locally (set LLM_PROVIDER=ollama)
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mineguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mineguard}
+      POSTGRES_DB: ${POSTGRES_DB:-mineguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mineguard}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mineguard}:${POSTGRES_PASSWORD:-mineguard}@db:5432/${POSTGRES_DB:-mineguard}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-mineguard_ro}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      LLM_MODEL: ${LLM_MODEL:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-hybrid}
+      GROUNDING_CHECK: ${GROUNDING_CHECK:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local-llm"]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:

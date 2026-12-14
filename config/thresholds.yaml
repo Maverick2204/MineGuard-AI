@@ -1,0 +1,53 @@
+# Deterministic gas limits used by the check_thresholds tool (no LLM involved).
+# Every rule cites the document and PDF page (1-based, as in ./docs) it comes from.
+# A rule fires when the value is on the hazardous side of `value` (above, or below for O2).
+# Rules are listed from least to most severe; the most severe rule that fires sets the status.
+
+CH4:
+  unit: "%vol"
+  rules:
+    - value: 0.75
+      status: warning
+      requirement: "Inflammable gas must not exceed 0.75% in the general body of the return air of any ventilating district."
+      source: {doc: coal_mines_regulations_2017.pdf, page: 86, clause: "Reg. 153(2)(c)"}
+    - value: 0.8
+      status: warning
+      requirement: "If a determination shows inflammable gas above 0.8%, determinations must be made at intervals not exceeding 24 hours while it stays above 0.8% and for the next seven days."
+      source: {doc: coal_mines_regulations_2017.pdf, page: 93, clause: "Reg. 169(1)(c)(i)"}
+    - value: 1.25
+      status: exceeds
+      requirement: "Inflammable gas must not exceed 1.25% in any place in the mine. If any determination in a ventilating district exceeds 1.25%, electric supply must be cut off immediately from all cables and apparatus in the district and a written report sent to the Regional Inspector. Where gas is detected, all persons must be withdrawn and the place fenced off."
+      source: {doc: coal_mines_regulations_2017.pdf, page: 93, clause: "Reg. 153(2)(c), 169(1)(e), 166(3)"}
+
+CO2:
+  unit: "ppm"
+  rules:
+    - value: 5000
+      status: exceeds
+      requirement: "Air where persons work or pass must not contain more than 0.5% (5000 ppm) carbon dioxide."
+      source: {doc: coal_mines_regulations_2017.pdf, page: 86, clause: "Reg. 153(2)(b)"}
+
+O2:
+  unit: "%vol"
+  direction: below
+  rules:
+    - value: 19.0
+      status: exceeds
+      requirement: "Air where persons work or pass must not contain less than 19% oxygen."
+      source: {doc: coal_mines_regulations_2017.pdf, page: 86, clause: "Reg. 153(2)(b)"}
+
+CO:
+  unit: "ppm"
+  rules:
+    - value: 50
+      status: exceeds
+      requirement: "CMR 2017 sets no numeric CO limit. DGMS requires withdrawal of all persons from the area if CO is more than 50 ppm (blasting in hot strata); 50 ppm is also the OSHA PEL TWA used by CoalMineSim."
+      source: {doc: dgms_cmr2017_gazette_notifications_2018.pdf, page: 93, clause: "Gazette notification, condition 11"}
+
+H2S:
+  unit: "ppm"
+  rules:
+    - value: 10
+      status: exceeds
+      requirement: "No Indian mine regulation in the corpus gives a number for H2S; CoalMineSim uses the NIOSH REL 10-minute ceiling of 10 ppm."
+      source: {doc: coalminesim_sources.md, page: null, clause: "Alarm limits table (NIOSH REL ceiling)"}
