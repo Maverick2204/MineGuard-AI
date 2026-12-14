@@ -84,7 +84,7 @@ not as a black-box executor, so every step can be inspected:
 | `route` | The LLM classifies intent with structured output: `regulation`, `sensor_data`, `multi` or `out_of_scope`. Out-of-scope messages get a fixed reply without any tool call. The intent decides which tools are bound, since fewer tools means better tool choice for smaller models. |
 | `agent` | A tool-calling LLM with a system prompt that requires every fact to come from a tool. It loops with `tools` for at most **5 rounds**, then is forced to answer. |
 | `tools` | LangGraph `ToolNode`. Tool errors go back to the model as messages so it can correct itself, but an LLM outage is re-raised. |
-| `ground` | A second LLM pass compares the draft with the tool outputs and returns `unsupported_claims` and a `revised_answer`. Unsupported claims are removed. With no tool evidence at all, the answer becomes *"I don't have a source for that."* |
+| `ground` | Checks the draft sentence by sentence. **Numbers are verified deterministically**: every number must match one in the tool outputs or the question, allowing rounding (8 ↔ 8.2) and skipping formula digits like CH4. **Qualitative sentences**, such as "so it does not comply", go to an LLM judge that returns only the indices of unsupported sentences. The code, not the LLM, deletes the flagged sentences. If nothing substantive remains, or no tool ran at all, the answer becomes *"I don't have a source for that."* |
 | `finalize` | Builds structured citations from the tools' artifacts (document + page, SQL, sensor series) and flags the ones the answer explicitly refers to. |
 
 Conversation state is persisted per `session_id` by the Postgres checkpointer, so follow-up
@@ -173,7 +173,7 @@ retried 3 times with jittered exponential backoff and then returns `503` with a 
 - **A semantic view for text-to-SQL**: `v_readings` pre-joins node, shift, limits, alarm and fault flags, so the LLM writes simple single-table queries. The schema stays normalised underneath.
 - **Defence in depth for LLM-written SQL**: the parser guard, a read-only role, a read-only session and a timeout. Each layer would stop a bad query on its own.
 - **Deterministic tools where an LLM isn't needed**: thresholds and forecasting are plain Python with cited sources, so they are exact and unit-testable.
-- **Grounding check as a separate LLM pass**: it costs one extra call per answer (see latency), in exchange for removing unsupported claims and refusing when there is no evidence. The eval measures both sides.
+- **Grounding split into a deterministic and an LLM part**: my first version asked the LLM to list unsupported claims and rewrite the answer. On an 8B local model it produced false positives and replaced correct, cited answers with refusals. Numbers are the facts that matter most in a safety answer, and they can be checked exactly. Only the qualitative sentences go to the judge, which outputs short JSON (indices only), so the check is also faster. The trade-off: a sentence whose numbers are all correct but whose conclusion is wrong is not caught.
 - **Local embeddings, pluggable LLM**: embeddings cost nothing and work offline (the model is baked into the image). The LLM is one env var: Groq, Gemini or Ollama.
 
 ## Limitations
@@ -182,7 +182,7 @@ retried 3 times with jittered exponential backoff and then returns `503` with a 
 - Fault labels come from the simulator. The forecast drops readings labelled faulty, which a real deployment would have to detect itself.
 - CMR 2017 gives no numeric limits for CO or H2S. CO uses the DGMS 50 ppm withdrawal rule from the 2018 gazette notification; H2S uses the NIOSH ceiling that CoalMineSim cites.
 - The scanned DGMS circulars compilation is not ingested (it needs OCR). Hindi pages of the gazette are dropped.
-- Grounding uses the same LLM as the agent, so a weak model can miss unsupported claims. RAGAS shares this judge bias.
+- The LLM half of the grounding check uses the same model as the agent, so a weak model can miss or over-flag qualitative claims. RAGAS shares this judge bias.
 - The query-expansion synonym list is hand-written for this corpus.
 - There is no authentication or per-user rate limiting. See the hardening checklist in [DEPLOY.md](DEPLOY.md).
 
