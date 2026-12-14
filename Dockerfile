@@ -13,7 +13,7 @@ WORKDIR /app
 
 # Dependencies first (cached layer), without dev/eval groups.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project --no-cache
 
 # Bake the embedding model into the image so containers start offline.
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')"
@@ -23,7 +23,8 @@ COPY config ./config
 COPY data ./data
 COPY docs ./docs
 
-RUN useradd --create-home --uid 10001 mineguard && chown -R mineguard /app /opt/hf
+# Files stay root-owned and read-only for the app user (a chown would duplicate the 1.7 GB venv layer).
+RUN useradd --create-home --uid 10001 mineguard
 USER mineguard
 ENV HF_HUB_OFFLINE=1
 

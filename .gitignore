@@ -14,3 +14,4 @@ infra/terraform/terraform.tfvars
 *.log
 .vscode/
 frontend/*.tsbuildinfo
+eval/results_*.jsonl

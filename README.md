@@ -114,7 +114,7 @@ It compares two configurations with the same model, prompts and data:
 **(a) baseline**, plain pgvector similarity with no grounding check, and **(b) improved**, hybrid
 retrieval with query expansion plus the grounding check.
 
-EVAL_RESULTS_PLACEHOLDER
+_Results are generated into [eval/results.md](eval/results.md) by `python -m eval.run_eval`._
 
 Metric definitions:
 - **hit@5 / MRR@5**: the retriever alone on the raw question. A hit means an expected (document, page) is in the top 5.
@@ -136,7 +136,7 @@ open http://localhost:8080        # API docs: http://localhost:8000/docs
 
 With no API key, use a local model: set `LLM_PROVIDER=ollama` and run
 `docker compose --profile local-llm up --build`, then
-`docker compose exec ollama ollama pull qwen2.5:7b`.
+`docker compose exec ollama ollama pull qwen3:8b`.
 
 Without Docker (Python 3.11 and [uv](https://docs.astral.sh/uv/)):
 
@@ -147,7 +147,7 @@ uv run uvicorn app.api.main:app --reload                  # API on :8000
 cd frontend && npm install && npm run dev                 # UI on :5173
 ```
 
-Tests and checks: `uv run pytest` (98 tests; DB tests skip when Postgres is not running),
+Tests and checks: `uv run pytest` (99 tests; DB tests skip when Postgres is not running),
 `uv run ruff check .`, `uv run mypy app`. AWS deployment: see [DEPLOY.md](DEPLOY.md).
 
 ## API

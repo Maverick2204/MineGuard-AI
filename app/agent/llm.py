@@ -11,7 +11,7 @@ from app.config import get_settings
 DEFAULT_MODELS = {
     "groq": "llama-3.3-70b-versatile",
     "gemini": "gemini-2.5-flash",
-    "ollama": "qwen2.5:7b",
+    "ollama": "qwen3:8b",
 }
 
 
@@ -54,7 +54,8 @@ def get_chat_model() -> BaseChatModel:
         model=model_name(),
         base_url=s.ollama_base_url,
         temperature=0,
-        num_ctx=8192,
+        num_ctx=16384,
+        reasoning=False,  # no hidden "thinking" tokens on reasoning models (qwen3); ignored by others
         client_kwargs={"timeout": s.llm_timeout_s},
     )
 

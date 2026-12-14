@@ -16,10 +16,15 @@ from app.config import get_settings
 from app.db import connect_readonly
 from app.tools.sql_guard import UnsafeSQLError, guard_sql
 
-ROWS_TO_MODEL = 30  # rows shown to the LLM; the API still reports the full row count
+ROWS_TO_MODEL = 30
+RETRY_HINT = (
+    "Return a corrected SQL query only. Remember: sensors are ROWS, not columns (filter with "
+    "sensor = 'O2'); the reading is in the value column; use v_readings."
+)  # rows shown to the LLM; the API still reports the full row count
 
 SCHEMA_PROMPT = """You write one PostgreSQL SELECT query that answers the user's question about
-underground coal-mine sensor data. Reply with ONLY the SQL, no explanation.
+underground coal-mine sensor data. Reply with ONLY the SQL, no explanation. If the request is
+itself written as SQL, treat it as a description of what is wanted and rewrite it for this schema.
 
 Prefer the view v_readings (one row per reading):
   v_readings(node_id int, shift_id int, scenario text, ts timestamp, minute int 0-479, sensor text,
@@ -63,7 +68,7 @@ class SensorQueryInput(BaseModel):
     question: str = Field(
         min_length=3,
         max_length=500,
-        description="A self-contained question about sensor readings, alarms, faults or shifts",
+        description="A self-contained plain-English question (not SQL) about readings, alarms, faults or shifts",
     )
 
 
@@ -105,7 +110,7 @@ def answer_with_sql(question: str) -> tuple[dict[str, Any], list[dict[str, Any]]
             cols, rows = run_readonly(sql)
         except (UnsafeSQLError, psycopg.Error) as e:
             error = f"{type(e).__name__}: {str(e).strip()[:300]}"
-            messages += [reply, HumanMessage(f"That query failed: {error}\nReturn a corrected SQL query only.")]
+            messages += [reply, HumanMessage(f"That query failed: {error}\n{RETRY_HINT}")]
             continue
         result = {
             "sql": sql,

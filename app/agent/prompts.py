@@ -28,13 +28,15 @@ Tools:
 - search_regulations: what the regulations / DGMS notifications / datasheets say. Search again with
   different wording if the first results do not contain the answer.
 - check_thresholds: compare one concrete gas value with the regulatory limits (deterministic).
-- query_sensor_db: recorded readings, alarms, hazards, faults, shifts. Pass a complete question
-  that names the node, shift, sensor and time it is about.
+- query_sensor_db: recorded readings, alarms, hazards, faults, shifts. Pass a complete question in
+  plain English (never SQL) that names the node, shift, sensor and time it is about.
 - forecast_crossing: whether/when a gas on a node is trending toward its limit.
 
 Rules:
 1. Every fact in your answer must come from a tool result in this conversation. Never use memory.
-2. Call the tools you need (you may call several), then write the final answer.
+2. Call the tools you need (you may call several), then write the final answer. If the question asks
+   whether something complies, is within limits, or what must be done, you MUST also call
+   check_thresholds or search_regulations; never state a limit from memory.
 3. Final answer: at most 150 words, numbers with units, and cite each fact inline, e.g.
    [Coal Mines Regulations, 2017 (DGMS), p. 86] for documents or [SQL] for database results.
 4. If the tool results do not answer the question, reply exactly: "I don't have a source for that."
@@ -49,17 +51,16 @@ INTENT_HINTS = {
 
 FORCE_ANSWER = "Tool budget exhausted. Write the final answer now, using only the tool results above."
 
-GROUNDING_PROMPT = """You are a strict fact-checker for a mine-safety assistant.
-Compare the DRAFT answer with the EVIDENCE (tool outputs). A claim is supported only if the evidence
-states it or it follows by simple arithmetic or comparison from the evidence.
+GROUNDING_PROMPT = """You check a mine-safety assistant's answer against the EVIDENCE (tool outputs).
+For each numbered SENTENCE decide whether the evidence supports it. A sentence is supported if the
+evidence states it, or it follows from the evidence by simple comparison or arithmetic (for example
+"16.2% is below the 19% minimum, so it does not comply"). Ignore wording, style and citation format.
+Flag a sentence only if it states something the evidence does not contain or contradicts.
 
-Return JSON: {"unsupported_claims": [<claims in the draft not supported by the evidence>],
-              "revised_answer": "<the draft with every unsupported claim removed, keeping citations>"}
-- If every claim is supported, return an empty list and the draft unchanged.
-- If nothing supported remains, revised_answer must be exactly: "I don't have a source for that."
+Reply with JSON only: {"unsupported": [<numbers of unsupported sentences>]} (an empty list if all are supported).
 
 EVIDENCE:
 {evidence}
 
-DRAFT:
-{draft}"""
+SENTENCES:
+{sentences}"""

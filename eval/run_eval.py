@@ -41,8 +41,9 @@ CONFIGS = {
     "improved": {"retrieval_mode": "hybrid", "grounding_check": True},
 }
 REFUSAL = re.compile(
-    r"don.t have a source|do not have a source|no (?:data|record|information|such)|not (?:available|recorded|in (?:the|my))"
-    r"|cannot find|could not find|couldn.t find|does not exist|doesn.t exist|only help with|no node 12",
+    r"don.t have a source|do not have a source|no (?:data|record|information|such)"
+    r"|not (?:available|recorded|in (?:the|my))|cannot find|could not find|couldn.t find"
+    r"|does not exist|doesn.t exist|only help with|no node 12",
     re.I,
 )
 
@@ -138,11 +139,17 @@ def run_agent(questions: list[dict[str, Any]], config_name: str) -> list[dict[st
         r["facts_ok"] = all(fact_present(f, r["answer"]) for f in q["key_facts"]) if q["key_facts"] else None
         r["refused"] = is_refusal(r["answer"])
         if q.get("reference_sql"):
-            agent_sqls = [json.loads(c["output"]).get("sql", "") for c in r["tool_calls"]
-                          if c["name"] == "query_sensor_db" and c["output"] and not c["error"]]
+            agent_sqls = [
+                json.loads(c["output"]).get("sql", "")
+                for c in r["tool_calls"]
+                if c["name"] == "query_sensor_db" and c["output"] and not c["error"]
+            ]
             r["sql_ok"] = sql_execution_match(q["reference_sql"], [s for s in agent_sqls if s])
-        print(f"[{config_name} {i}/{len(questions)}] {q['id']} {latency:5.1f}s tools={called} "
-              f"facts={r['facts_ok']} refused={r['refused']} err={error}", flush=True)
+        print(
+            f"[{config_name} {i}/{len(questions)}] {q['id']} {latency:5.1f}s tools={called} "
+            f"facts={r['facts_ok']} refused={r['refused']} err={error}",
+            flush=True,
+        )
         results.append(r)
     return results
 
@@ -155,8 +162,11 @@ def ragas_scores(results: list[dict[str, Any]]) -> dict[str, float]:
     from ragas.metrics import Faithfulness, ResponseRelevancy
 
     samples = [
-        SingleTurnSample(user_input=r["question"], response=r["answer"],
-                         retrieved_contexts=[c["output"][:3000] for c in r["tool_calls"] if c["output"]])
+        SingleTurnSample(
+            user_input=r["question"],
+            response=r["answer"],
+            retrieved_contexts=[c["output"][:3000] for c in r["tool_calls"] if c["output"]],
+        )
         for r in results
         if r["category"] != "unanswerable" and r["answer"] and not r["refused"] and r["tool_calls"]
     ]
@@ -164,9 +174,12 @@ def ragas_scores(results: list[dict[str, Any]]) -> dict[str, float]:
         return {}
     llm = LangchainLLMWrapper(get_chat_model())
     emb = LangchainEmbeddingsWrapper(get_embeddings())
-    out = evaluate(EvaluationDataset(samples=samples),
-                   metrics=[Faithfulness(llm=llm), ResponseRelevancy(llm=llm, embeddings=emb, strictness=1)],
-                   run_config=RunConfig(max_workers=1, timeout=600, max_retries=3), show_progress=False)
+    out = evaluate(
+        EvaluationDataset(samples=samples),
+        metrics=[Faithfulness(llm=llm), ResponseRelevancy(llm=llm, embeddings=emb, strictness=1)],
+        run_config=RunConfig(max_workers=1, timeout=600, max_retries=3),
+        show_progress=False,
+    )
     df = out.to_pandas()
     scores = {}
     for col, name in (("faithfulness", "faithfulness"), ("answer_relevancy", "answer_relevancy")):
@@ -178,6 +191,7 @@ def ragas_scores(results: list[dict[str, Any]]) -> dict[str, float]:
 
 def summarize(results: list[dict[str, Any]], retrieval: dict[str, float], ragas: dict[str, float]) -> dict[str, Any]:
     """Aggregate per-question results into the metrics table."""
+
     def rate(key: str, rows: list[dict[str, Any]]) -> float:
         vals = [r[key] for r in rows if r.get(key) is not None]
         return float(np.mean(vals)) if vals else float("nan")
@@ -244,13 +258,23 @@ def write_markdown(summaries: dict[str, dict[str, Any]], n_questions: int, path:
         "|---|" + "---|" * len(names),
     ]
     lines += [f"| {label} | " + " | ".join(_fmt(summaries[n].get(key)) for n in names) + " |" for label, key in ROWS]
-    lines += ["", "Key-fact accuracy by category:", "", "| Category | " + " | ".join(names) + " |",
-              "|---|" + "---|" * len(names)]
+    lines += [
+        "",
+        "Key-fact accuracy by category:",
+        "",
+        "| Category | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(names),
+    ]
     for cat in ("regulation", "sensor", "multi"):
         cells = [_fmt(summaries[n]["by_category"].get(cat, {}).get("key_fact_acc")) for n in names]
         lines.append(f"| {cat} | " + " | ".join(cells) + " |")
-    lines += ["", "Errors (exceptions during a run): " + ", ".join(f"{n}={summaries[n]['errors']}" for n in names),
-              "", "Per-question outputs: `eval/results_<config>.jsonl`.", ""]
+    lines += [
+        "",
+        "Errors (exceptions during a run): " + ", ".join(f"{n}={summaries[n]['errors']}" for n in names),
+        "",
+        "Per-question outputs: `eval/results_<config>.jsonl`.",
+        "",
+    ]
     path.write_text("\n".join(lines))
 
 
@@ -274,7 +298,8 @@ def main() -> None:
             setattr(settings, key, value)
         results = run_agent(questions, name)
         (EVAL_DIR / f"results_{name}.jsonl").write_text(
-            "\n".join(json.dumps(r, default=str, ensure_ascii=False) for r in results) + "\n")
+            "\n".join(json.dumps(r, default=str, ensure_ascii=False) for r in results) + "\n"
+        )
         retrieval = retrieval_metrics(with_sources, settings.retrieval_mode) if with_sources else {}
         ragas = {} if args.no_ragas else ragas_scores(results)
         summaries[name] = summarize(results, retrieval, ragas)

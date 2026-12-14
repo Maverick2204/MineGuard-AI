@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import re
 from typing import Annotated, Any, Literal, TypedDict
 
@@ -32,7 +33,7 @@ TOOLSETS: dict[str, list[BaseTool]] = {
     "multi": ALL_TOOLS,
 }
 HISTORY_TURNS = 3  # earlier turns kept in the prompt so follow-up questions work
-EVIDENCE_CHARS = 2500  # per tool output, in the grounding prompt
+EVIDENCE_CHARS = 12000  # per tool output in the grounding prompt (5 retrieved chunks fit whole)
 
 
 class AgentState(TypedDict, total=False):
@@ -52,10 +53,9 @@ class Route(BaseModel):
 
 
 class Grounding(BaseModel):
-    """Grounding-check output."""
+    """Grounding-judge output: numbers of the sentences the evidence does not support."""
 
-    unsupported_claims: list[str]
-    revised_answer: str
+    unsupported: list[int]
 
 
 def recent_history(messages: list[AnyMessage], turns: int = HISTORY_TURNS) -> list[AnyMessage]:
@@ -119,31 +119,75 @@ def evidence_text(messages: list[AnyMessage]) -> str:
     return "\n\n".join(f"[{i}] {m.name}: {str(m.content)[:EVIDENCE_CHARS]}" for i, m in enumerate(outputs, 1))
 
 
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*-])|\n+")  # a trailing [citation] stays attached
+NUMBER = re.compile(r"(?<![A-Za-z\d.])\d+(?:\.\d+)?")  # skips formula digits: CH4, PM2.5, H2S
+BRACKETED = re.compile(r"\[[^\]]*\]")  # inline citations like [Coal Mines Regulations, 2017 (DGMS), p. 86]
+
+
+def split_sentences(text: str) -> list[str]:
+    """Sentences (or list items) of an answer; citations stay attached to their sentence."""
+    return [s.strip() for s in SENTENCE_SPLIT.split(text) if s.strip()]
+
+
+def unsupported_numbers(sentence: str, pool: list[float]) -> list[str]:
+    """Numbers in ``sentence`` (outside citations) that match no number in the evidence, allowing the
+    sentence to round (8 matches 8.2, 9.9 matches 9.92)."""
+    missing = []
+    for tok in NUMBER.findall(BRACKETED.sub("", sentence)):
+        decimals = len(tok.split(".")[1]) if "." in tok else 0
+        value = float(tok)
+        if not any(math.isclose(round(e, decimals), value, abs_tol=1e-9) for e in pool):
+            missing.append(tok)
+    return missing
+
+
 def ground(state: AgentState) -> dict[str, Any]:
-    """Verify the draft against tool evidence; remove unsupported claims or refuse."""
+    """Check the draft sentence by sentence and drop what the evidence does not support.
+
+    Numbers are verified deterministically against the tool outputs and the question. Sentences
+    without numbers (qualitative claims such as "this complies") are judged by the LLM. If nothing
+    supported remains, the answer becomes "I don't have a source for that."
+    """
     draft = state["messages"][-1]
-    if not get_settings().grounding_check:
+    text = str(draft.content).strip()
+    if not get_settings().grounding_check or text == prompts.NO_SOURCE:
         return {}
     evidence = evidence_text(state["messages"])
     if not evidence:
-        if str(draft.content).strip() == prompts.NO_SOURCE:
-            return {"grounding": {"checked": True, "unsupported_claims": []}}
         return {
             "messages": [AIMessage(prompts.NO_SOURCE, id=draft.id)],
             "grounding": {"checked": True, "unsupported_claims": ["(no tool evidence for any claim)"]},
         }
-    prompt = prompts.GROUNDING_PROMPT.replace("{evidence}", evidence).replace("{draft}", str(draft.content))
-    try:
-        result: Grounding = invoke_llm(get_chat_model().with_structured_output(Grounding), [HumanMessage(prompt)])
-    except LLMUnavailableError:
-        raise
-    except Exception:
-        log.warning("grounding output unparseable; keeping draft", exc_info=True)
-        return {"grounding": {"checked": False, "unsupported_claims": []}}
-    info = {"checked": True, "unsupported_claims": result.unsupported_claims}
-    if result.unsupported_claims and result.revised_answer.strip():
-        return {"messages": [AIMessage(result.revised_answer.strip(), id=draft.id)], "grounding": info}
-    return {"grounding": info}
+    question = next((str(m.content) for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
+    pool = [float(n) for n in NUMBER.findall(evidence + " " + question)]
+    sentences = split_sentences(text)
+    numeric = {i: unsupported_numbers(s, pool) for i, s in enumerate(sentences) if NUMBER.search(BRACKETED.sub("", s))}
+
+    # the refusal sentence itself is never "unsupported"
+    qualitative = [i for i in range(len(sentences)) if i not in numeric and prompts.NO_SOURCE not in sentences[i]]
+    flagged: set[int] = set()
+    if qualitative:
+        listing = "\n".join(f"{i}. {sentences[i]}" for i in qualitative)
+        prompt = prompts.GROUNDING_PROMPT.replace("{evidence}", evidence).replace("{sentences}", listing)
+        try:
+            verdict: Grounding = invoke_llm(get_chat_model().with_structured_output(Grounding), [HumanMessage(prompt)])
+            flagged = {i for i in verdict.unsupported if i in qualitative}
+        except LLMUnavailableError:
+            raise
+        except Exception:
+            log.warning("grounding verdict unparseable; keeping qualitative sentences", exc_info=True)
+
+    removed = [i for i, missing in numeric.items() if missing] + sorted(flagged)
+    info = {
+        "checked": True,
+        "unsupported_claims": [sentences[i] for i in sorted(removed)],
+        "unsupported_numbers": sorted({n for missing in numeric.values() for n in missing}),
+    }
+    if not removed:
+        return {"grounding": info}
+    kept = [s for i, s in enumerate(sentences) if i not in removed]
+    answer = " ".join(kept) if any(NUMBER.search(s) or "[" in s for s in kept) else prompts.NO_SOURCE
+    return {"messages": [AIMessage(answer, id=draft.id)], "grounding": info}
 
 
 PAGE_REF = re.compile(r"p(?:age|\.)?\s*(\d+)", re.I)
