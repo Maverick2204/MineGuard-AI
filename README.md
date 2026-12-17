@@ -111,7 +111,7 @@ expected tools, and either the expected source pages or a reference SQL query. A
 computed from the data or read from the documents.
 
 It compares two configurations with the same model, prompts and data:
-**(a) baseline**, plain pgvector similarity with no grounding check, and **(b) improved**, hybrid
+**(a) baseline**, plain pgvector similarity with no grounding check, and **(b) full**, hybrid
 retrieval with query expansion plus the grounding check.
 
 _Results are generated into [eval/results.md](eval/results.md) by `python -m eval.run_eval`._

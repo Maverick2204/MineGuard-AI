@@ -2,13 +2,13 @@
 
 Two configurations are compared on the same questions, model and data:
   baseline  = plain vector retrieval, no grounding check
-  improved  = hybrid retrieval (pgvector + BM25 + RRF, with query expansion) + grounding check
+  full      = hybrid retrieval (pgvector + BM25 + RRF, with query expansion) + grounding check
 
 Metrics: retrieval hit@5 / MRR@5 (retriever only, no LLM), tool-selection accuracy, SQL execution
 accuracy, key-fact accuracy, refusal accuracy, false-refusal rate, RAGAS faithfulness and answer
 relevancy (configured LLM as judge, bge embeddings), p50/p95 latency.
 
-Usage: python -m eval.run_eval [--configs baseline improved] [--limit N] [--ids R01 S03] [--no-ragas]
+Usage: python -m eval.run_eval [--configs baseline full] [--limit N] [--ids R01 S03] [--no-ragas]
 """
 
 import argparse
@@ -38,12 +38,12 @@ from app.tools.sql_guard import guard_sql
 EVAL_DIR = Path(__file__).parent
 CONFIGS = {
     "baseline": {"retrieval_mode": "vector", "grounding_check": False},
-    "improved": {"retrieval_mode": "hybrid", "grounding_check": True},
+    "full": {"retrieval_mode": "hybrid", "grounding_check": True},
 }
 REFUSAL = re.compile(
     r"don.t have a source|do not have a source|no (?:data|record|information|such)"
     r"|not (?:available|recorded|in (?:the|my))|cannot find|could not find|couldn.t find"
-    r"|does not exist|doesn.t exist|only help with|no node 12",
+    r"|does not exist|doesn.t exist|only help with",
     re.I,
 )
 
@@ -231,6 +231,8 @@ ROWS = [
     ("False-refusal rate (answerable Qs, lower is better)", "false_refusal_rate"),
     ("Latency p50 (s)", "latency_p50_s"),
     ("Latency p95 (s)", "latency_p95_s"),
+    ("Tokens per question (mean, from Langfuse)", "tokens_mean"),
+    ("Cost per question, USD (mean, from Langfuse)", "cost_mean_usd"),
 ]
 
 
@@ -249,10 +251,11 @@ def write_markdown(summaries: dict[str, dict[str, Any]], n_questions: int, path:
         "",
         f"Golden set: {n_questions} questions (`eval/golden_set.jsonl`). LLM: `{s.llm_provider}/{model_name()}` "
         f"(agent and RAGAS judge), embeddings: `{s.embedding_model}`. Generated {time.strftime('%Y-%m-%d %H:%M')} "
-        "by `python -m eval.run_eval`.",
+        f"with `uv run python -m eval.run_eval {' '.join(sys.argv[1:])}`.",
         "",
-        "- **baseline**: plain pgvector similarity search, no grounding check",
-        "- **improved**: hybrid retrieval (pgvector + BM25, reciprocal rank fusion, query expansion) + grounding check",
+        "- **baseline**: plain pgvector similarity search, no grounding check "
+        "(the router's out-of-scope reply and the prompt's own refusals still apply)",
+        "- **full**: hybrid retrieval (pgvector + BM25, reciprocal rank fusion, query expansion) + grounding check",
         "",
         "| Metric | " + " | ".join(names) + " |",
         "|---|" + "---|" * len(names),
